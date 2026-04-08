@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <title>Capitals Quiz</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>Quiz de Capitals</h1>
+
+```
+<p id="question">Carregant...</p>
+
+<input type="text" id="answer" placeholder="Escriu la resposta">
+<button onclick="checkAnswer()">Comprova</button>
+
+<p id="feedback"></p>
+
+<p id="progress"></p>
+```
+
+</div>
+
+<script>
+const capitals = {
+    "Alt Camp": "Valls",
+    "Alt Empordà": "Figueres",
+    "Alt Penedès": "Vilafranca del Penedès",
+    "Anoia": "Igualada",
+    "Bages": "Manresa",
+    "Baix Camp": "Reus",
+    "Baix Empordà": "Bisbal d'Empordà",
+    "Baix Llobregat": "Sant Feliu de Llobregat",
+    "Baix Penedès": "Vendrell",
+    "Barcelonès": "Barcelona",
+    "Berguedà": "Berga",
+    "Cerdanya": "Puigcerdà",
+    "Garraf": "Vilanova i la Geltrú",
+    "Garrotxa": "Olot",
+    "Gironès": "Girona",
+    "Maresme": "Mataró",
+    "Osona": "Vic",
+    "Segrià": "Lleida",
+    "Tarragonès": "Tarragona",
+    "Vallès Occidental": "Sabadell",
+    "Vallès Oriental": "Granollers"
+};
+
+let keys = Object.keys(capitals);
+let shuffled = keys.sort(() => 0.5 - Math.random()).slice(0, 10);
+
+let current = 0;
+let score = 0;
+
+function loadQuestion() {
+    document.getElementById("question").innerText =
+        "Quina és la capital de: " + shuffled[current] + "?";
+
+    document.getElementById("answer").value = "";
+    document.getElementById("feedback").innerText = "";
+    document.getElementById("progress").innerText =
+        "Pregunta " + (current + 1) + " / " + shuffled.length;
+}
+
+function checkAnswer() {
+    const user = document.getElementById("answer").value.trim();
+    const correct = capitals[shuffled[current]];
+
+    if (user.toLowerCase() === correct.toLowerCase()) {
+        document.getElementById("feedback").innerText = "Correcte!";
+        score++;
+    } else {
+        document.getElementById("feedback").innerText =
+            "Incorrecte. Resposta: " + correct;
+    }
+
+    current++;
+
+    if (current < shuffled.length) {
+        setTimeout(loadQuestion, 1000);
+    } else {
+        document.getElementById("question").innerText =
+            "Final! Puntuació: " + score + "/" + shuffled.length;
+        document.getElementById("answer").style.display = "none";
+    }
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
