@@ -11,16 +11,17 @@
 <div class="container">
     <h1>Test de Capitals</h1>
 
-```
 <p id="question">Carregant...</p>
 
-<input type="text" id="answer" placeholder="Escriu la resposta">
-<button onclick="checkAnswer()">Comprova</button>
+<input type="text" id="answer" placeholder="Escriu la resposta" autocomplete="off">
+<button id="check" onclick="checkAnswer()">Comprova</button>
+<button id="finish" onclick="finishTest()" style="display:none">Acaba el test ara</button>
 
 <p id="feedback"></p>
 
 <p id="progress"></p>
-```
+
+<div id="results"></div>
 
 </div>
 
@@ -29,15 +30,16 @@ const capitals = {
         "Alt Camp": "Valls",
     "Alt Empordà": "Figueres",
     "Alt Penedès": "Vilafranca del Penedès",
-    "Alt urgell": "Seu d'Urgell",
+    "Alt Urgell": "Seu d'Urgell",
     "Alta Ribagorça": "Pont de Suert",
     "Anoia": "Igualada",
     "Bages": "Manresa",
     "Baix Camp": "Reus",
+    "Baix Ebre": "Tortosa",
     "Baix Empordà": "Bisbal d'Empordà",
     "Baix Llobregat": "Sant Feliu de Llobregat",
     "Baix Penedès": "Vendrell",
-    "Barcelones": "Barcelona",
+    "Barcelonès": "Barcelona",
     "Berguedà": "Berga",
     "Cerdanya": "Puigcerdà",
     "Conca de Barberà": "Montblanc",
@@ -48,7 +50,7 @@ const capitals = {
     "Lluçanès": "Prats del Lluçanès",
     "Maresme": "Mataró",
     "Moianès": "Moià",
-    "Montsià": "Tostosa",
+    "Montsià": "Amposta",
     "Noguera": "Balaguer",
     "Osona": "Vic",
     "Pallars Jussà": "Tremp",
@@ -67,47 +69,139 @@ const capitals = {
     "Urgell": "Tàrrega",
     "Vallès Occidental": "Sabadell",
     "Vallès Oriental": "Granollers",
+    "Val d'Aran": "Vielha",
 }
 
 
 let keys = Object.keys(capitals);
-let shuffled = keys.sort(() => 0.5 - Math.random()).slice(0, 10);
+// Barreja correcta (Fisher-Yates) i recorre totes les comarques
+let shuffled = keys.slice();
+for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+}
+let locked = false;
+
+// Treu majúscules, accents, apòstrofs i signes
+function normalize(t) {
+    return t.toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9 ]/g, " ")
+        .replace(/\s+/g, " ").trim();
+}
+
+function stripArticle(t) {
+    return t.replace(/^(el|la|els|les|l) /, "");
+}
+
+// Ignora també els espais ("d urgell" = "durgell")
+function compact(t) {
+    return t.replace(/ /g, "");
+}
+
+// Respostes acceptades: nom complet i la part abans de "de/del/d'/i"
+// (p. ex. "Vilafranca" per "Vilafranca del Penedès"), amb o sense article
+function acceptedAnswers(correct) {
+    const full = stripArticle(normalize(correct));
+    const set = new Set([compact(full)]);
+    const m = full.match(/^(.+?) (de|del|dels|d|i) /);
+    if (m) set.add(compact(m[1]));
+    return set;
+}
+
+function isCorrect(userText, correct) {
+    const user = stripArticle(normalize(userText));
+    return acceptedAnswers(correct).has(compact(user));
+}
 
 let current = 0;
 let score = 0;
+let answered = 0;
+let mistakes = [];
+let nextTimer = null;
+const MIN_QUESTIONS_TO_FINISH = 5;
 
 function loadQuestion() {
     document.getElementById("question").innerText =
         "Quina és la capital de: " + shuffled[current] + "?";
 
     document.getElementById("answer").value = "";
+    document.getElementById("answer").focus();
+    locked = false;
     document.getElementById("feedback").innerText = "";
     document.getElementById("progress").innerText =
         "Pregunta " + (current + 1) + " / " + shuffled.length;
+    // El botó apareix a partir de la pregunta 5
+    document.getElementById("finish").style.display =
+        (current + 1 >= MIN_QUESTIONS_TO_FINISH) ? "inline-block" : "none";
+}
+
+function escapeHtml(t) {
+    return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Mostra la nota (sobre les respostes fetes) i la llista d'errors
+function finishTest() {
+    clearTimeout(nextTimer);
+    locked = true;
+    const grade = answered > 0 ? (10 * score / answered).toFixed(1) : "0.0";
+
+    document.getElementById("question").innerText =
+        "Final! Puntuació: " + score + "/" + answered +
+        " (nota: " + grade + " / 10)";
+    document.getElementById("answer").style.display = "none";
+    document.getElementById("check").style.display = "none";
+    document.getElementById("finish").style.display = "none";
+    document.getElementById("feedback").innerText = "";
+    document.getElementById("progress").innerText =
+        answered < shuffled.length
+            ? "Has respost " + answered + " de " + shuffled.length + " comarques."
+            : "";
+
+    let html = "";
+    if (mistakes.length === 0) {
+        html = "<p>Cap error. Molt bé!</p>";
+    } else {
+        html = "<h2>Errors</h2><table><tr><th>Comarca</th><th>La teva resposta</th><th>Correcta</th></tr>";
+        for (const m of mistakes) {
+            html += "<tr><td>" + escapeHtml(m.comarca) + "</td><td>" +
+                (m.user ? escapeHtml(m.user) : "<i>(buit)</i>") + "</td><td>" +
+                escapeHtml(m.correct) + "</td></tr>";
+        }
+        html += "</table>";
+    }
+    html += '<button onclick="location.reload()">Torna a començar</button>';
+    document.getElementById("results").innerHTML = html;
 }
 
 function checkAnswer() {
-    const user = document.getElementById("answer").value.trim();
+    if (locked) return;
+    locked = true;
+    const user = document.getElementById("answer").value;
+    answered++;
     const correct = capitals[shuffled[current]];
 
-    if (user.toLowerCase() === correct.toLowerCase()) {
+    if (isCorrect(user, correct)) {
         document.getElementById("feedback").innerText = "Correcte!";
         score++;
     } else {
         document.getElementById("feedback").innerText =
             "Incorrecte. Resposta: " + correct;
+        mistakes.push({ comarca: shuffled[current], user: user.trim(), correct: correct });
     }
 
     current++;
 
     if (current < shuffled.length) {
-        setTimeout(loadQuestion, 1000);
+        nextTimer = setTimeout(loadQuestion, 1000);
     } else {
-        document.getElementById("question").innerText =
-            "Final! Puntuació: " + score + "/" + shuffled.length;
-        document.getElementById("answer").style.display = "none";
+        nextTimer = setTimeout(finishTest, 1000);
     }
 }
+
+document.getElementById("answer").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") checkAnswer();
+});
 
 loadQuestion();
 </script>
