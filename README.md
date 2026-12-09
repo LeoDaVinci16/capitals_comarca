@@ -48,7 +48,7 @@ Descarrega el repositori i obre `index.html` amb el navegador.
 
 El joc el va crear **LeoDaVinci16** fa uns anys, primer com a petit programa de consola en Python i després com a pàgina web senzilla amb HTML, CSS i JavaScript.
 
-Més endavant li va demanar a **Claude** (Anthropic) que hi fes diverses millores: respostes flexibles, la tecla Enter, el recorregut complet de les comarques, la pàgina d'errors i la nota parcial, els tres modes de joc i l'adaptació a pantalles estretes. Els commits i la publicació els fa LeoDaVinci16.
+Més endavant li va demanar a **Claude** (Anthropic) que hi fes diverses millores: respostes flexibles, la tecla Enter, el recorregut complet de les comarques, la pàgina d'errors i la nota parcial, els tres modes de joc i l'adaptació a pantalles estretes. 
 
 ## Contacte
 
