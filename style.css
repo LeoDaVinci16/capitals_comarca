@@ -75,3 +75,24 @@ padding: 4px;
 
 input.box-comarca { border: 2px solid #1565c0; background: #e3f2fd; }
 input.box-capital { border: 2px solid #e65100; background: #fff3e0; }
+
+/* Pantalles estretes (mòbil): el selector va a dalt, dins del flux de la pàgina */
+@media (max-width: 700px) {
+body {
+flex-direction: column;
+justify-content: flex-start;
+padding: 15px 0;
+box-sizing: border-box;
+}
+
+.mode-box {
+position: static;
+margin-bottom: 15px;
+}
+
+.container {
+width: 90%;
+max-width: 360px;
+box-sizing: border-box;
+}
+}
