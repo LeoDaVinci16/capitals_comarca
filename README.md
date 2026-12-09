@@ -48,9 +48,12 @@ Descarrega el repositori i obre `index.html` amb el navegador.
 
 El joc el va crear **LeoDaVinci16** fa uns anys, primer com a petit programa de consola en Python i després com a pàgina web senzilla amb HTML, CSS i JavaScript.
 
-Més endavant li va demanar a **Claude** (Anthropic) que hi fes diverses millores: respostes flexibles, la tecla Enter, el recorregut complet de les comarques, la pàgina d'errors i la nota parcial, els tres modes de joc i l'adaptació a pantalles estretes. Claude també va corregir algunes dades (Tortosa és la capital del Baix Ebre i Amposta la del Montsià, i hi va afegir la Val d'Aran). Els commits i la publicació els fa LeoDaVinci16.
+Més endavant li va demanar a **Claude** (Anthropic) que hi fes diverses millores: respostes flexibles, la tecla Enter, el recorregut complet de les comarques, la pàgina d'errors i la nota parcial, els tres modes de joc i l'adaptació a pantalles estretes. Els commits i la publicació els fa LeoDaVinci16.
 
-## Autoria
+## Contacte
 
-- Idea i versió original: LeoDaVinci16
-- Millores: Claude, amb LeoDaVinci16 dirigint els canvis
+Si tens suggeriments de millora o comentaris, escriu a arnaucnadal@disroot.org.
+
+## Llicència
+
+Distribuït sota la [llicència MIT](LICENSE).
