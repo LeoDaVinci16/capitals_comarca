@@ -53,3 +53,25 @@ text-align: left;
 #finish {
 margin-left: 8px;
 }
+
+.mode-box {
+position: fixed;
+top: 15px;
+right: 15px;
+background: white;
+padding: 10px 12px;
+border-radius: 8px;
+box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+font-size: 14px;
+}
+
+.mode-box select {
+margin-left: 6px;
+padding: 4px;
+}
+
+.ask-comarca { color: #1565c0; font-weight: bold; }
+.ask-capital { color: #e65100; font-weight: bold; }
+
+input.box-comarca { border: 2px solid #1565c0; background: #e3f2fd; }
+input.box-capital { border: 2px solid #e65100; background: #fff3e0; }

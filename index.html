@@ -8,6 +8,15 @@
 </head>
 <body>
 
+<div class="mode-box">
+    <label for="mode">Mode:</label>
+    <select id="mode" onchange="changeMode()">
+        <option value="comarca">Comarca &rarr; capital</option>
+        <option value="capital">Capital &rarr; comarca</option>
+        <option value="random">Aleatori</option>
+    </select>
+</div>
+
 <div class="container">
     <h1>Test de Capitals</h1>
 
@@ -74,13 +83,24 @@ const capitals = {
 
 
 let keys = Object.keys(capitals);
-// Barreja correcta (Fisher-Yates) i recorre totes les comarques
-let shuffled = keys.slice();
-for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-}
+let shuffled = [];
 let locked = false;
+let mode = "comarca"; // "comarca": et dona la comarca i has d'escriure la capital
+                      // "capital": et dona la capital i has d'escriure la comarca
+                      // "random": una cosa o l'altra a cada pregunta
+let directions = [];  // per a cada pregunta: "comarca" o "capital" (el que et pregunta)
+
+// Direcció de la pregunta actual (el que et donen)
+function dir() { return directions[current]; }
+
+function shuffleKeys() {
+    const arr = keys.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
 
 // Treu majúscules, accents, apòstrofs i signes
 function normalize(t) {
@@ -121,9 +141,57 @@ let mistakes = [];
 let nextTimer = null;
 const MIN_QUESTIONS_TO_FINISH = 5;
 
+// Pregunta i resposta correcta segons el mode
+function getPrompt(key) { return dir() === "comarca" ? key : capitals[key]; }
+function getCorrect(key) { return dir() === "comarca" ? capitals[key] : key; }
+
+// Comparació flexible: majúscules, accents, apòstrofs i espais ignorats
+function checkText(userText, key) {
+    if (dir() === "comarca") return isCorrect(userText, capitals[key]);
+    return compact(stripArticle(normalize(userText))) ===
+           compact(stripArticle(normalize(key)));
+}
+
+function startTest() {
+    clearTimeout(nextTimer);
+    shuffled = shuffleKeys();
+    directions = shuffled.map(() =>
+        mode === "random" ? (Math.random() < 0.5 ? "comarca" : "capital") : mode);
+    current = 0;
+    score = 0;
+    answered = 0;
+    mistakes = [];
+    locked = false;
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("answer").style.display = "";
+    document.getElementById("check").style.display = "";
+    loadQuestion();
+}
+
+function changeMode() {
+    const newMode = document.getElementById("mode").value;
+    if (answered > 0 && current < shuffled.length && !confirm("Canviar de mode reinicia el test. Continuar?")) {
+        document.getElementById("mode").value = mode;
+        return;
+    }
+    mode = newMode;
+    startTest();
+}
+
 function loadQuestion() {
-    document.getElementById("question").innerText =
-        "Quina és la capital de: " + shuffled[current] + "?";
+    const q = document.getElementById("question");
+    const a = document.getElementById("answer");
+    q.innerText = dir() === "comarca"
+        ? "Quina és la capital de: " + shuffled[current] + "?"
+        : "De quina comarca és capital: " + capitals[shuffled[current]] + "?";
+    a.placeholder = dir() === "comarca" ? "Escriu la capital" : "Escriu la comarca";
+    // Mode aleatori: la pregunta en un color i la caixa de resposta en l'altre
+    // (comarca = blau, ciutat = taronja)
+    q.className = a.className = "";
+    if (mode === "random") {
+        q.classList.add(dir() === "comarca" ? "ask-comarca" : "ask-capital");
+        a.classList.add(dir() === "comarca" ? "box-capital" : "box-comarca");
+    }
 
     document.getElementById("answer").value = "";
     document.getElementById("answer").focus();
@@ -152,6 +220,7 @@ function finishTest() {
     document.getElementById("answer").style.display = "none";
     document.getElementById("check").style.display = "none";
     document.getElementById("finish").style.display = "none";
+    document.getElementById("question").className = "";
     document.getElementById("feedback").innerText = "";
     document.getElementById("progress").innerText =
         answered < shuffled.length
@@ -162,15 +231,16 @@ function finishTest() {
     if (mistakes.length === 0) {
         html = "<p>Cap error. Molt bé!</p>";
     } else {
-        html = "<h2>Errors</h2><table><tr><th>Comarca</th><th>La teva resposta</th><th>Correcta</th></tr>";
+        html = "<h2>Errors</h2><table><tr><th>" + (mode === "comarca" ? "Comarca" : mode === "capital" ? "Capital" : "Pregunta") + "</th><th>La teva resposta</th><th>Correcta</th></tr>";
         for (const m of mistakes) {
-            html += "<tr><td>" + escapeHtml(m.comarca) + "</td><td>" +
+            html += "<tr><td>" + escapeHtml(m.prompt) +
+                (mode === "random" ? " <small>(" + m.type + ")</small>" : "") + "</td><td>" +
                 (m.user ? escapeHtml(m.user) : "<i>(buit)</i>") + "</td><td>" +
                 escapeHtml(m.correct) + "</td></tr>";
         }
         html += "</table>";
     }
-    html += '<button onclick="location.reload()">Torna a començar</button>';
+    html += '<button onclick="startTest()">Torna a començar</button>';
     document.getElementById("results").innerHTML = html;
 }
 
@@ -179,15 +249,16 @@ function checkAnswer() {
     locked = true;
     const user = document.getElementById("answer").value;
     answered++;
-    const correct = capitals[shuffled[current]];
+    const key = shuffled[current];
+    const correct = getCorrect(key);
 
-    if (isCorrect(user, correct)) {
+    if (checkText(user, key)) {
         document.getElementById("feedback").innerText = "Correcte!";
         score++;
     } else {
         document.getElementById("feedback").innerText =
             "Incorrecte. Resposta: " + correct;
-        mistakes.push({ comarca: shuffled[current], user: user.trim(), correct: correct });
+        mistakes.push({ prompt: getPrompt(key), type: dir(), user: user.trim(), correct: correct });
     }
 
     current++;
@@ -203,7 +274,7 @@ document.getElementById("answer").addEventListener("keydown", function (e) {
     if (e.key === "Enter") checkAnswer();
 });
 
-loadQuestion();
+startTest();
 </script>
 
 </body>
